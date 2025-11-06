@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import '../models/day_stats.dart';
+import '../widgets/summary_card.dart';
+import '../widgets/chart_legend_item.dart';
+import '../widgets/task_breakdown_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -61,22 +65,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Row(
               children: [
                 Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    'Total Tasks',
-                    '$totalTasks',
-                    Icons.assignment,
-                    Colors.blue,
+                  child: SummaryCard(
+                    title: 'Total Tasks',
+                    value: '$totalTasks',
+                    icon: Icons.assignment,
+                    color: Colors.blue,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    'Avg/Day',
-                    '${(mockData.map(_getCompletedCount).reduce((a, b) => a + b) / mockData.length).toStringAsFixed(1)}',
-                    Icons.trending_up,
-                    Colors.green,
+                  child: SummaryCard(
+                    title: 'Avg/Day',
+                    value: '${(mockData.map(_getCompletedCount).reduce((a, b) => a + b) / mockData.length).toStringAsFixed(1)}',
+                    icon: Icons.trending_up,
+                    color: Colors.green,
                   ),
                 ),
               ],
@@ -327,18 +329,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       spacing: 16,
                       runSpacing: 8,
                       children: [
-                        _buildLegendItem('Exercise', Colors.blue, showExercise, () {
-                          setState(() => showExercise = !showExercise);
-                        }),
-                        _buildLegendItem('Brush teeth', Colors.green, showBrushTeeth, () {
-                          setState(() => showBrushTeeth = !showBrushTeeth);
-                        }),
-                        _buildLegendItem('Morning routine', Colors.orange, showMorningRoutine, () {
-                          setState(() => showMorningRoutine = !showMorningRoutine);
-                        }),
-                        _buildLegendItem('Phone limit', Colors.purple, showPhoneLimit, () {
-                          setState(() => showPhoneLimit = !showPhoneLimit);
-                        }),
+                        ChartLegendItem(
+                          label: 'Exercise',
+                          color: Colors.blue,
+                          isVisible: showExercise,
+                          onTap: () {
+                            setState(() => showExercise = !showExercise);
+                          },
+                        ),
+                        ChartLegendItem(
+                          label: 'Brush teeth',
+                          color: Colors.green,
+                          isVisible: showBrushTeeth,
+                          onTap: () {
+                            setState(() => showBrushTeeth = !showBrushTeeth);
+                          },
+                        ),
+                        ChartLegendItem(
+                          label: 'Morning routine',
+                          color: Colors.orange,
+                          isVisible: showMorningRoutine,
+                          onTap: () {
+                            setState(() => showMorningRoutine = !showMorningRoutine);
+                          },
+                        ),
+                        ChartLegendItem(
+                          label: 'Phone limit',
+                          color: Colors.purple,
+                          isVisible: showPhoneLimit,
+                          onTap: () {
+                            setState(() => showPhoneLimit = !showPhoneLimit);
+                          },
+                        ),
                       ],
                     ),
                   ],
@@ -356,148 +378,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildTaskBreakdown(context, 'Exercise', mockData.where((d) => d.exercise).length, mockData.length),
-            _buildTaskBreakdown(context, 'Brush your teeth', mockData.where((d) => d.brushTeeth).length, mockData.length),
-            _buildTaskBreakdown(context, 'Morning routine', mockData.where((d) => d.morningRoutine).length, mockData.length),
-            _buildTaskBreakdown(context, 'Look at the phone just 30 mins', mockData.where((d) => d.phoneLimit).length, mockData.length),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSummaryCard(
-    BuildContext context,
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+            TaskBreakdownCard(
+              taskName: 'Exercise',
+              completed: mockData.where((d) => d.exercise).length,
+              total: mockData.length,
             ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-              textAlign: TextAlign.center,
+            TaskBreakdownCard(
+              taskName: 'Brush your teeth',
+              completed: mockData.where((d) => d.brushTeeth).length,
+              total: mockData.length,
+            ),
+            TaskBreakdownCard(
+              taskName: 'Morning routine',
+              completed: mockData.where((d) => d.morningRoutine).length,
+              total: mockData.length,
+            ),
+            TaskBreakdownCard(
+              taskName: 'Look at the phone just 30 mins',
+              completed: mockData.where((d) => d.phoneLimit).length,
+              total: mockData.length,
             ),
           ],
         ),
       ),
     );
   }
-
-  Widget _buildLegendItem(String label, Color color, bool isVisible, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 20,
-              height: 3,
-              decoration: BoxDecoration(
-                color: isVisible ? color : Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: isVisible ? Colors.black : Colors.grey,
-                decoration: isVisible ? TextDecoration.none : TextDecoration.lineThrough,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTaskBreakdown(
-    BuildContext context,
-    String taskName,
-    int completed,
-    int total,
-  ) {
-    final percentage = (completed / total * 100).toInt();
-    
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    taskName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$completed/$total ($percentage%)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: completed / total,
-              backgroundColor: Colors.grey[200],
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class DayStats {
-  final DateTime date;
-  final bool exercise;
-  final bool brushTeeth;
-  final bool morningRoutine;
-  final bool phoneLimit;
-
-  DayStats({
-    required this.date,
-    required this.exercise,
-    required this.brushTeeth,
-    required this.morningRoutine,
-    required this.phoneLimit,
-  });
 }
