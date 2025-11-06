@@ -1,157 +1,317 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/tasks_bloc.dart';
+import '../bloc/tasks_event.dart';
+import '../bloc/tasks_state.dart';
+import '../models/task.dart';
 
-class TaskDetailsScreen extends StatefulWidget {
-  final String taskName;
-  final String progressFraction;
+class TaskDetailsScreen extends StatelessWidget {
+  final String taskId;
 
   const TaskDetailsScreen({
     super.key,
-    required this.taskName,
-    required this.progressFraction,
+    required this.taskId,
   });
 
-  @override
-  State<TaskDetailsScreen> createState() => _TaskDetailsScreenState();
-}
+  void _showAddItemDialog(BuildContext context, String taskId) {
+    final nameController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add New Item'),
+        content: TextField(
+          controller: nameController,
+          decoration: const InputDecoration(
+            labelText: 'Item Name',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isNotEmpty) {
+                context.read<TasksBloc>().add(
+                  AddTaskItem(
+                    taskId,
+                    TaskItem(
+                      id: DateTime.now().millisecondsSinceEpoch.toString(),
+                      name: nameController.text.trim(),
+                      isCompleted: false,
+                    ),
+                  ),
+                );
+                Navigator.pop(dialogContext);
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
 
-class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
-  // Mock subtask items with completion status
-  final List<Map<String, dynamic>> taskItems = [
-    {'name': 'Morning warmup', 'isCompleted': false},
-    {'name': 'Cardio session', 'isCompleted': true},
-    {'name': 'Stretching', 'isCompleted': false},
-  ];
+  void _showEditItemDialog(BuildContext context, String taskId, TaskItem item) {
+    final nameController = TextEditingController(text: item.name);
+    
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit Item'),
+        content: TextField(
+          controller: nameController,
+          decoration: const InputDecoration(
+            labelText: 'Item Name',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isNotEmpty) {
+                context.read<TasksBloc>().add(
+                  UpdateTaskItem(
+                    taskId,
+                    item.copyWith(name: nameController.text.trim()),
+                  ),
+                );
+                Navigator.pop(dialogContext);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
 
-  void _toggleCompletion(int index) {
-    setState(() {
-      taskItems[index]['isCompleted'] = !taskItems[index]['isCompleted'];
-    });
+  void _showDeleteConfirmation(BuildContext context, String taskId, TaskItem item) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Item'),
+        content: Text('Are you sure you want to delete "${item.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              context.read<TasksBloc>().add(DeleteTaskItem(taskId, item.id));
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final completedCount = taskItems.where((item) => item['isCompleted'] as bool).length;
-    
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.taskName),
+        title: BlocBuilder<TasksBloc, TasksState>(
+          builder: (context, state) {
+            if (state is TasksLoaded) {
+              final task = state.tasks.firstWhere(
+                (t) => t.id == taskId,
+                orElse: () => const Task(id: '', name: 'Task', items: []),
+              );
+              return Text(task.name);
+            }
+            return const Text('Task Details');
+          },
+        ),
         centerTitle: true,
       ),
-      body: Column(
-        children: [
-          // Progress header
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Card(
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Task Progress',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.taskName,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '$completedCount/${taskItems.length}',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+      body: BlocBuilder<TasksBloc, TasksState>(
+        builder: (context, state) {
+          if (state is TasksLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
           
-          // Task items list
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              itemCount: taskItems.length,
-              itemBuilder: (context, index) {
-                final item = taskItems[index];
-                final isCompleted = item['isCompleted'] as bool;
-                
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12.0),
-                  elevation: 2,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 8.0,
-                    ),
-                    leading: Checkbox(
-                      value: isCompleted,
-                      onChanged: (value) => _toggleCompletion(index),
-                    ),
-                    title: Text(
-                      item['name'] as String,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        decoration: isCompleted
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                        color: isCompleted ? Colors.grey : Colors.black,
+          if (state is TasksError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error: ${state.message}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ],
+              ),
+            );
+          }
+          
+          if (state is TasksLoaded) {
+            final task = state.tasks.firstWhere(
+              (t) => t.id == taskId,
+              orElse: () => const Task(id: '', name: 'Task', items: []),
+            );
+            
+            return Column(
+              children: [
+                // Progress header
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Card(
+                    elevation: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Task Progress',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                task.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            task.progressFraction,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, size: 20),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Edit "${item['name']}"')),
-                            );
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, size: 20),
-                          color: Colors.red,
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Delete "${item['name']}"')),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    onTap: () => _toggleCompletion(index),
                   ),
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+                
+                // Task items list
+                Expanded(
+                  child: task.items.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.checklist,
+                                size: 64,
+                                color: Colors.grey[400],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No items yet',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Tap the + button to add an item',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          itemCount: task.items.length,
+                          itemBuilder: (context, index) {
+                            final item = task.items[index];
+                            
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 12.0),
+                              elevation: 2,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16.0,
+                                  vertical: 8.0,
+                                ),
+                                leading: Checkbox(
+                                  value: item.isCompleted,
+                                  onChanged: (value) {
+                                    context.read<TasksBloc>().add(
+                                      ToggleTaskItem(taskId, item.id),
+                                    );
+                                  },
+                                ),
+                                title: Text(
+                                  item.name,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    decoration: item.isCompleted
+                                        ? TextDecoration.lineThrough
+                                        : TextDecoration.none,
+                                    color: item.isCompleted ? Colors.grey : Colors.black,
+                                  ),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit, size: 20),
+                                      onPressed: () => _showEditItemDialog(context, taskId, item),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete, size: 20),
+                                      color: Colors.red,
+                                      onPressed: () => _showDeleteConfirmation(context, taskId, item),
+                                    ),
+                                  ],
+                                ),
+                                onTap: () {
+                                  context.read<TasksBloc>().add(
+                                    ToggleTaskItem(taskId, item.id),
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          }
+          
+          return const Center(child: Text('Unknown state'));
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Add new item')),
-          );
-        },
+        onPressed: () => _showAddItemDialog(context, taskId),
         icon: const Icon(Icons.add),
         label: const Text('Add Item'),
       ),
