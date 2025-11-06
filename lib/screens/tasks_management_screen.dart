@@ -35,11 +35,11 @@ class _TasksManagementView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Add New Task'),
+        title: const Text('Agregar Listado'),
         content: TextField(
           controller: nameController,
           decoration: const InputDecoration(
-            labelText: 'Task Name',
+            labelText: 'Nombre del listado',
             border: OutlineInputBorder(),
           ),
           autofocus: true,
@@ -47,7 +47,7 @@ class _TasksManagementView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -64,7 +64,7 @@ class _TasksManagementView extends StatelessWidget {
                 Navigator.pop(dialogContext);
               }
             },
-            child: const Text('Add'),
+            child: const Text('Agregar'),
           ),
         ],
       ),
@@ -77,11 +77,11 @@ class _TasksManagementView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Task'),
+        title: const Text('Editar Listado'),
         content: TextField(
           controller: nameController,
           decoration: const InputDecoration(
-            labelText: 'Task Name',
+            labelText: 'Nombre del Listado',
             border: OutlineInputBorder(),
           ),
           autofocus: true,
@@ -89,7 +89,7 @@ class _TasksManagementView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -100,7 +100,7 @@ class _TasksManagementView extends StatelessWidget {
                 Navigator.pop(dialogContext);
               }
             },
-            child: const Text('Save'),
+            child: const Text('Guardar'),
           ),
         ],
       ),
@@ -111,12 +111,12 @@ class _TasksManagementView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Task'),
-        content: Text('Are you sure you want to delete "${task.name}"?'),
+        title: const Text('Eliminar Listado'),
+        content: Text('¿Estás seguro de que deseas eliminar "${task.name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -127,7 +127,7 @@ class _TasksManagementView extends StatelessWidget {
               bloc.add(DeleteTask(task.id));
               Navigator.pop(dialogContext);
             },
-            child: const Text('Delete'),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
@@ -139,7 +139,7 @@ class _TasksManagementView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('Manage Tasks'),
+        title: const Text('Administrar Listados'),
         centerTitle: true,
       ),
       body: BlocBuilder<TasksBloc, TasksState>(
@@ -166,7 +166,7 @@ class _TasksManagementView extends StatelessWidget {
                     onPressed: () {
                       bloc.add(const LoadTasks());
                     },
-                    child: const Text('Retry'),
+                    child: const Text('Reintentar'),
                   ),
                 ],
               ),
@@ -188,7 +188,7 @@ class _TasksManagementView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No tasks yet',
+                      'No hay listados aún',
                       style: TextStyle(
                         fontSize: 18,
                         color: Colors.grey[600],
@@ -196,7 +196,7 @@ class _TasksManagementView extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tap the + button to add a task',
+                      'Toca el botón "+" para agregar tu primer listado',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.grey[500],
@@ -289,8 +289,8 @@ class _TasksManagementView extends StatelessWidget {
               },
             );
           }
-          
-          return const Center(child: Text('Unknown state'));
+
+          return const Center(child: Text('Estado desconocido'));
         },
       ),
       floatingActionButton: Builder(
@@ -299,7 +299,7 @@ class _TasksManagementView extends StatelessWidget {
           return FloatingActionButton.extended(
             onPressed: () => _showAddTaskDialog(context, bloc),
             icon: const Icon(Icons.add),
-            label: const Text('Add Task'),
+            label: const Text('Agregar Listado'),
           );
         },
       ),

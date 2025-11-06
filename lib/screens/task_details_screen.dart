@@ -19,11 +19,11 @@ class TaskDetailsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Add New Item'),
+        title: const Text('Agrega una nueva tarea'),
         content: TextField(
           controller: nameController,
           decoration: const InputDecoration(
-            labelText: 'Item Name',
+            labelText: 'Nombre de la Tarea',
             border: OutlineInputBorder(),
           ),
           autofocus: true,
@@ -31,7 +31,7 @@ class TaskDetailsScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -49,7 +49,7 @@ class TaskDetailsScreen extends StatelessWidget {
                 Navigator.pop(dialogContext);
               }
             },
-            child: const Text('Add'),
+            child: const Text('Agregar'),
           ),
         ],
       ),
@@ -62,11 +62,11 @@ class TaskDetailsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Item'),
+        title: const Text('Editar Tarea'),
         content: TextField(
           controller: nameController,
           decoration: const InputDecoration(
-            labelText: 'Item Name',
+            labelText: 'Nombre de la Tarea',
             border: OutlineInputBorder(),
           ),
           autofocus: true,
@@ -74,7 +74,7 @@ class TaskDetailsScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -88,7 +88,7 @@ class TaskDetailsScreen extends StatelessWidget {
                 Navigator.pop(dialogContext);
               }
             },
-            child: const Text('Save'),
+            child: const Text('Guardar'),
           ),
         ],
       ),
@@ -99,12 +99,12 @@ class TaskDetailsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Item'),
-        content: Text('Are you sure you want to delete "${item.name}"?'),
+        title: const Text('Eliminar Tarea'),
+        content: Text('¿Estás seguro de que deseas eliminar "${item.name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const Text('Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -115,7 +115,7 @@ class TaskDetailsScreen extends StatelessWidget {
               context.read<TasksBloc>().add(DeleteTaskItem(taskId, item.id));
               Navigator.pop(dialogContext);
             },
-            child: const Text('Delete'),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
@@ -136,7 +136,7 @@ class TaskDetailsScreen extends StatelessWidget {
               );
               return Text(task.name);
             }
-            return const Text('Task Details');
+            return const Text('Detalles de la Tarea');
           },
         ),
         centerTitle: true,
@@ -185,7 +185,7 @@ class TaskDetailsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Task Progress',
+                                'Progreso de la Tarea',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: Colors.grey,
@@ -229,7 +229,7 @@ class TaskDetailsScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'No items yet',
+                                'No hay elementos aún',
                                 style: TextStyle(
                                   fontSize: 18,
                                   color: Colors.grey[600],
@@ -237,7 +237,7 @@ class TaskDetailsScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Tap the + button to add an item',
+                                'Toca el botón + para agregar un elemento',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: Colors.grey[500],
@@ -306,14 +306,14 @@ class TaskDetailsScreen extends StatelessWidget {
               ],
             );
           }
-          
-          return const Center(child: Text('Unknown state'));
+
+          return const Center(child: Text('Estado desconocido'));
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddItemDialog(context, taskId),
         icon: const Icon(Icons.add),
-        label: const Text('Add Item'),
+        label: const Text('Agregar Tarea'),
       ),
     );
   }
