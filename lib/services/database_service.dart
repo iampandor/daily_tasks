@@ -1,99 +1,60 @@
-import 'package:postgres/postgres.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../models/task.dart';
 
 class DatabaseService {
-  Connection? _connection;
+  static const String _tasksBoxName = 'tasks';
+  static const String _itemsBoxName = 'task_items';
   
-  // Database configuration
-  static const String host = 'localhost';
-  static const int port = 5432;
-  static const String database = 'daily_tasks';
-  static const String username = 'postgres';
-  static const String password = 'postgres';
+  Box<Map>? _tasksBox;
+  Box<Map>? _itemsBox;
 
   // Singleton pattern
   static final DatabaseService _instance = DatabaseService._internal();
   factory DatabaseService() => _instance;
   DatabaseService._internal();
 
-  // Connect to database
+  // Initialize Hive
   Future<void> connect() async {
-    if (_connection != null) return;
+    if (_tasksBox != null && _itemsBox != null) return;
 
     try {
-      _connection = await Connection.open(
-        Endpoint(
-          host: host,
-          port: port,
-          database: database,
-          username: username,
-          password: password,
-        ),
-        settings: const ConnectionSettings(sslMode: SslMode.disable),
-      );
+      // Initialize Hive for Flutter (works on web, mobile, desktop)
+      await Hive.initFlutter();
       
-      await _initializeTables();
+      // Open boxes
+      _tasksBox = await Hive.openBox<Map>(_tasksBoxName);
+      _itemsBox = await Hive.openBox<Map>(_itemsBoxName);
     } catch (e) {
-      print('Database connection error: $e');
+      print('Database initialization error: $e');
       rethrow;
     }
   }
 
-  // Initialize database tables
-  Future<void> _initializeTables() async {
-    if (_connection == null) return;
-
-    // Create tasks table
-    await _connection!.execute('''
-      CREATE TABLE IF NOT EXISTS tasks (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    ''');
-
-    // Create task_items table
-    await _connection!.execute('''
-      CREATE TABLE IF NOT EXISTS task_items (
-        id TEXT PRIMARY KEY,
-        task_id TEXT NOT NULL,
-        name TEXT NOT NULL,
-        is_completed BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
-      )
-    ''');
-  }
-
   // Get all tasks with their items
   Future<List<Task>> getTasks() async {
-    if (_connection == null) await connect();
+    if (_tasksBox == null || _itemsBox == null) await connect();
 
     try {
-      // Get all tasks
-      final tasksResult = await _connection!.execute(
-        'SELECT id, name FROM tasks ORDER BY created_at DESC'
-      );
-
       final tasks = <Task>[];
       
-      for (final row in tasksResult) {
-        final taskId = row[0] as String;
-        final taskName = row[1] as String;
+      // Get all tasks
+      for (var key in _tasksBox!.keys) {
+        final taskData = _tasksBox!.get(key) as Map;
+        final taskId = taskData['id'] as String;
+        final taskName = taskData['name'] as String;
 
         // Get items for this task
-        final itemsResult = await _connection!.execute(
-          'SELECT id, name, is_completed FROM task_items WHERE task_id = @taskId ORDER BY created_at',
-          parameters: {'taskId': taskId},
-        );
-
-        final items = itemsResult.map((itemRow) {
-          return TaskItem(
-            id: itemRow[0] as String,
-            name: itemRow[1] as String,
-            isCompleted: itemRow[2] as bool,
-          );
-        }).toList();
+        final items = <TaskItem>[];
+        for (var itemKey in _itemsBox!.keys) {
+          final itemData = _itemsBox!.get(itemKey) as Map;
+          if (itemData['task_id'] == taskId) {
+            items.add(TaskItem(
+              id: itemData['id'] as String,
+              name: itemData['name'] as String,
+              isCompleted: itemData['is_completed'] as bool,
+            ));
+          }
+        }
 
         tasks.add(Task(
           id: taskId,
@@ -102,7 +63,8 @@ class DatabaseService {
         ));
       }
 
-      return tasks;
+      // Sort by creation order (reverse order since we want newest first)
+      return tasks.reversed.toList();
     } catch (e) {
       print('Error loading tasks: $e');
       return [];
@@ -111,13 +73,14 @@ class DatabaseService {
 
   // Add a new task
   Future<void> addTask(Task task) async {
-    if (_connection == null) await connect();
+    if (_tasksBox == null) await connect();
 
     try {
-      await _connection!.execute(
-        'INSERT INTO tasks (id, name) VALUES (@id, @name)',
-        parameters: {'id': task.id, 'name': task.name},
-      );
+      await _tasksBox!.put(task.id, {
+        'id': task.id,
+        'name': task.name,
+        'created_at': DateTime.now().toIso8601String(),
+      });
 
       // Add items if any
       for (final item in task.items) {
@@ -131,13 +94,17 @@ class DatabaseService {
 
   // Update a task
   Future<void> updateTask(Task task) async {
-    if (_connection == null) await connect();
+    if (_tasksBox == null) await connect();
 
     try {
-      await _connection!.execute(
-        'UPDATE tasks SET name = @name WHERE id = @id',
-        parameters: {'id': task.id, 'name': task.name},
-      );
+      final existingTask = _tasksBox!.get(task.id) as Map?;
+      if (existingTask != null) {
+        await _tasksBox!.put(task.id, {
+          'id': task.id,
+          'name': task.name,
+          'created_at': existingTask['created_at'],
+        });
+      }
     } catch (e) {
       print('Error updating task: $e');
       rethrow;
@@ -146,14 +113,24 @@ class DatabaseService {
 
   // Delete a task
   Future<void> deleteTask(String taskId) async {
-    if (_connection == null) await connect();
+    if (_tasksBox == null || _itemsBox == null) await connect();
 
     try {
-      // Items will be deleted automatically due to CASCADE
-      await _connection!.execute(
-        'DELETE FROM tasks WHERE id = @id',
-        parameters: {'id': taskId},
-      );
+      // Delete the task
+      await _tasksBox!.delete(taskId);
+      
+      // Delete all items for this task
+      final itemsToDelete = <dynamic>[];
+      for (var key in _itemsBox!.keys) {
+        final itemData = _itemsBox!.get(key) as Map;
+        if (itemData['task_id'] == taskId) {
+          itemsToDelete.add(key);
+        }
+      }
+      
+      for (var key in itemsToDelete) {
+        await _itemsBox!.delete(key);
+      }
     } catch (e) {
       print('Error deleting task: $e');
       rethrow;
@@ -162,18 +139,16 @@ class DatabaseService {
 
   // Add a task item
   Future<void> addTaskItem(String taskId, TaskItem item) async {
-    if (_connection == null) await connect();
+    if (_itemsBox == null) await connect();
 
     try {
-      await _connection!.execute(
-        'INSERT INTO task_items (id, task_id, name, is_completed) VALUES (@id, @taskId, @name, @isCompleted)',
-        parameters: {
-          'id': item.id,
-          'taskId': taskId,
-          'name': item.name,
-          'isCompleted': item.isCompleted,
-        },
-      );
+      await _itemsBox!.put(item.id, {
+        'id': item.id,
+        'task_id': taskId,
+        'name': item.name,
+        'is_completed': item.isCompleted,
+        'created_at': DateTime.now().toIso8601String(),
+      });
     } catch (e) {
       print('Error adding task item: $e');
       rethrow;
@@ -182,18 +157,19 @@ class DatabaseService {
 
   // Update a task item
   Future<void> updateTaskItem(String taskId, TaskItem item) async {
-    if (_connection == null) await connect();
+    if (_itemsBox == null) await connect();
 
     try {
-      await _connection!.execute(
-        'UPDATE task_items SET name = @name, is_completed = @isCompleted WHERE id = @id AND task_id = @taskId',
-        parameters: {
+      final existingItem = _itemsBox!.get(item.id) as Map?;
+      if (existingItem != null) {
+        await _itemsBox!.put(item.id, {
           'id': item.id,
-          'taskId': taskId,
+          'task_id': taskId,
           'name': item.name,
-          'isCompleted': item.isCompleted,
-        },
-      );
+          'is_completed': item.isCompleted,
+          'created_at': existingItem['created_at'],
+        });
+      }
     } catch (e) {
       print('Error updating task item: $e');
       rethrow;
@@ -202,13 +178,10 @@ class DatabaseService {
 
   // Delete a task item
   Future<void> deleteTaskItem(String taskId, String itemId) async {
-    if (_connection == null) await connect();
+    if (_itemsBox == null) await connect();
 
     try {
-      await _connection!.execute(
-        'DELETE FROM task_items WHERE id = @id AND task_id = @taskId',
-        parameters: {'id': itemId, 'taskId': taskId},
-      );
+      await _itemsBox!.delete(itemId);
     } catch (e) {
       print('Error deleting task item: $e');
       rethrow;
@@ -217,7 +190,7 @@ class DatabaseService {
 
   // Close connection
   Future<void> close() async {
-    await _connection?.close();
-    _connection = null;
+    // Hive boxes don't need to be closed in Flutter
+    // They're managed automatically
   }
 }

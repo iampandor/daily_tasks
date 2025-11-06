@@ -2,8 +2,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'tasks_event.dart';
 import 'tasks_state.dart';
 import '../models/task.dart';
+import '../services/database_service.dart';
 
 class TasksBloc extends Bloc<TasksEvent, TasksState> {
+  final DatabaseService _databaseService = DatabaseService();
+
   TasksBloc() : super(const TasksInitial()) {
     on<LoadTasks>(_onLoadTasks);
     on<AddTask>(_onAddTask);
@@ -15,105 +18,196 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<ToggleTaskItem>(_onToggleTaskItem);
   }
 
-  void _onLoadTasks(LoadTasks event, Emitter<TasksState> emit) {
+  Future<void> _onLoadTasks(LoadTasks event, Emitter<TasksState> emit) async {
     emit(const TasksLoading());
     
-    // Start with empty task list - users will add their own tasks
-    final tasks = <Task>[];
-
-    emit(TasksLoaded(tasks));
-  }
-
-  void _onAddTask(AddTask event, Emitter<TasksState> emit) {
-    if (state is TasksLoaded) {
-      final currentState = state as TasksLoaded;
-      final updatedTasks = List<Task>.from(currentState.tasks)..add(event.task);
-      emit(TasksLoaded(updatedTasks));
+    try {
+      // Load tasks from database
+      final tasks = await _databaseService.getTasks();
+      emit(TasksLoaded(tasks));
+    } catch (e) {
+      emit(TasksError('Failed to load tasks: $e'));
     }
   }
 
-  void _onUpdateTask(UpdateTask event, Emitter<TasksState> emit) {
+  Future<void> _onAddTask(AddTask event, Emitter<TasksState> emit) async {
     if (state is TasksLoaded) {
-      final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks.map((task) {
-        return task.id == event.task.id ? event.task : task;
-      }).toList();
-      emit(TasksLoaded(updatedTasks));
+      try {
+        // Save to database
+        await _databaseService.addTask(event.task);
+        
+        // Update UI state
+        final currentState = state as TasksLoaded;
+        final updatedTasks = List<Task>.from(currentState.tasks)..add(event.task);
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to add task: $e'));
+        // Restore previous state
+        emit(state);
+      }
     }
   }
 
-  void _onDeleteTask(DeleteTask event, Emitter<TasksState> emit) {
+  Future<void> _onUpdateTask(UpdateTask event, Emitter<TasksState> emit) async {
     if (state is TasksLoaded) {
       final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks
-          .where((task) => task.id != event.taskId)
-          .toList();
-      emit(TasksLoaded(updatedTasks));
+      
+      try {
+        // Save to database
+        await _databaseService.updateTask(event.task);
+        
+        // Update UI state
+        final updatedTasks = currentState.tasks.map((task) {
+          return task.id == event.task.id ? event.task : task;
+        }).toList();
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to update task: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
     }
   }
 
-  void _onAddTaskItem(AddTaskItem event, Emitter<TasksState> emit) {
+  Future<void> _onDeleteTask(DeleteTask event, Emitter<TasksState> emit) async {
     if (state is TasksLoaded) {
       final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks.map((task) {
-        if (task.id == event.taskId) {
-          final updatedItems = List<TaskItem>.from(task.items)..add(event.item);
-          return task.copyWith(items: updatedItems);
+      
+      try {
+        // Delete from database
+        await _databaseService.deleteTask(event.taskId);
+        
+        // Update UI state
+        final updatedTasks = currentState.tasks
+            .where((task) => task.id != event.taskId)
+            .toList();
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to delete task: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onAddTaskItem(AddTaskItem event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      
+      try {
+        // Save to database
+        await _databaseService.addTaskItem(event.taskId, event.item);
+        
+        // Update UI state
+        final updatedTasks = currentState.tasks.map((task) {
+          if (task.id == event.taskId) {
+            final updatedItems = List<TaskItem>.from(task.items)..add(event.item);
+            return task.copyWith(items: updatedItems);
+          }
+          return task;
+        }).toList();
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to add item: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onUpdateTaskItem(UpdateTaskItem event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      
+      try {
+        // Save to database
+        await _databaseService.updateTaskItem(event.taskId, event.item);
+        
+        // Update UI state
+        final updatedTasks = currentState.tasks.map((task) {
+          if (task.id == event.taskId) {
+            final updatedItems = task.items.map((item) {
+              return item.id == event.item.id ? event.item : item;
+            }).toList();
+            return task.copyWith(items: updatedItems);
+          }
+          return task;
+        }).toList();
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to update item: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onDeleteTaskItem(DeleteTaskItem event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      
+      try {
+        // Delete from database
+        await _databaseService.deleteTaskItem(event.taskId, event.itemId);
+        
+        // Update UI state
+        final updatedTasks = currentState.tasks.map((task) {
+          if (task.id == event.taskId) {
+            final updatedItems = task.items
+                .where((item) => item.id != event.itemId)
+                .toList();
+            return task.copyWith(items: updatedItems);
+          }
+          return task;
+        }).toList();
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to delete item: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onToggleTaskItem(ToggleTaskItem event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      
+      try {
+        // Find the item and toggle it
+        TaskItem? toggledItem;
+        final updatedTasks = currentState.tasks.map((task) {
+          if (task.id == event.taskId) {
+            final updatedItems = task.items.map((item) {
+              if (item.id == event.itemId) {
+                toggledItem = item.copyWith(isCompleted: !item.isCompleted);
+                return toggledItem!;
+              }
+              return item;
+            }).toList();
+            return task.copyWith(items: updatedItems);
+          }
+          return task;
+        }).toList();
+        
+        // Save to database if item was found
+        if (toggledItem != null) {
+          await _databaseService.updateTaskItem(event.taskId, toggledItem!);
         }
-        return task;
-      }).toList();
-      emit(TasksLoaded(updatedTasks));
+        
+        // Update UI state
+        emit(TasksLoaded(updatedTasks));
+      } catch (e) {
+        emit(TasksError('Failed to toggle item: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
     }
   }
 
-  void _onUpdateTaskItem(UpdateTaskItem event, Emitter<TasksState> emit) {
-    if (state is TasksLoaded) {
-      final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks.map((task) {
-        if (task.id == event.taskId) {
-          final updatedItems = task.items.map((item) {
-            return item.id == event.item.id ? event.item : item;
-          }).toList();
-          return task.copyWith(items: updatedItems);
-        }
-        return task;
-      }).toList();
-      emit(TasksLoaded(updatedTasks));
-    }
-  }
-
-  void _onDeleteTaskItem(DeleteTaskItem event, Emitter<TasksState> emit) {
-    if (state is TasksLoaded) {
-      final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks.map((task) {
-        if (task.id == event.taskId) {
-          final updatedItems = task.items
-              .where((item) => item.id != event.itemId)
-              .toList();
-          return task.copyWith(items: updatedItems);
-        }
-        return task;
-      }).toList();
-      emit(TasksLoaded(updatedTasks));
-    }
-  }
-
-  void _onToggleTaskItem(ToggleTaskItem event, Emitter<TasksState> emit) {
-    if (state is TasksLoaded) {
-      final currentState = state as TasksLoaded;
-      final updatedTasks = currentState.tasks.map((task) {
-        if (task.id == event.taskId) {
-          final updatedItems = task.items.map((item) {
-            if (item.id == event.itemId) {
-              return item.copyWith(isCompleted: !item.isCompleted);
-            }
-            return item;
-          }).toList();
-          return task.copyWith(items: updatedItems);
-        }
-        return task;
-      }).toList();
-      emit(TasksLoaded(updatedTasks));
-    }
+  @override
+  Future<void> close() {
+    _databaseService.close();
+    return super.close();
   }
 }
