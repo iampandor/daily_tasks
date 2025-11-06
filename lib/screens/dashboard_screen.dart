@@ -2,8 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  // Track which tasks are visible
+  bool showExercise = true;
+  bool showBrushTeeth = true;
+  bool showMorningRoutine = true;
+  bool showPhoneLimit = true;
 
   // Mock data for the last 10 days
   List<DayStats> _getMockData() {
@@ -123,6 +134,7 @@ class DashboardScreen extends StatelessWidget {
                             reservedSize: 28,
                             interval: 1,
                             getTitlesWidget: (value, meta) {
+                              if (value == 0) return const Text('');
                               return Text(
                                 value.toInt().toString(),
                                 style: const TextStyle(fontSize: 12),
@@ -147,60 +159,141 @@ class DashboardScreen extends StatelessWidget {
                       minX: 0,
                       maxX: (mockData.length - 1).toDouble(),
                       minY: 0,
-                      maxY: totalTasks.toDouble(),
+                      maxY: 1.2,
                       lineBarsData: [
-                        LineChartBarData(
-                          spots: List.generate(
-                            mockData.length,
-                            (index) => FlSpot(
-                              index.toDouble(),
-                              _getCompletedCount(mockData[index]).toDouble(),
+                        // Exercise line
+                        if (showExercise)
+                          LineChartBarData(
+                            spots: List.generate(
+                              mockData.length,
+                              (index) => FlSpot(
+                                index.toDouble(),
+                                mockData[index].exercise ? 1.0 : 0.0,
+                              ),
+                            ),
+                            isCurved: true,
+                            color: Colors.blue,
+                            barWidth: 3,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 4,
+                                  color: Colors.blue,
+                                  strokeWidth: 2,
+                                  strokeColor: Colors.white,
+                                );
+                              },
                             ),
                           ),
-                          isCurved: true,
-                          color: Theme.of(context).colorScheme.primary,
-                          barWidth: 3,
-                          isStrokeCapRound: true,
-                          dotData: FlDotData(
-                            show: true,
-                            getDotPainter: (spot, percent, barData, index) {
-                              return FlDotCirclePainter(
-                                radius: 5,
-                                color: Theme.of(context).colorScheme.primary,
-                                strokeWidth: 2,
-                                strokeColor: Colors.white,
-                              );
-                            },
+                        // Brush teeth line
+                        if (showBrushTeeth)
+                          LineChartBarData(
+                            spots: List.generate(
+                              mockData.length,
+                              (index) => FlSpot(
+                                index.toDouble(),
+                                mockData[index].brushTeeth ? 1.0 : 0.0,
+                              ),
+                            ),
+                            isCurved: true,
+                            color: Colors.green,
+                            barWidth: 3,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 4,
+                                  color: Colors.green,
+                                  strokeWidth: 2,
+                                  strokeColor: Colors.white,
+                                );
+                              },
+                            ),
                           ),
-                          belowBarData: BarAreaData(
-                            show: true,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withOpacity(0.1),
+                        // Morning routine line
+                        if (showMorningRoutine)
+                          LineChartBarData(
+                            spots: List.generate(
+                              mockData.length,
+                              (index) => FlSpot(
+                                index.toDouble(),
+                                mockData[index].morningRoutine ? 1.0 : 0.0,
+                              ),
+                            ),
+                            isCurved: true,
+                            color: Colors.orange,
+                            barWidth: 3,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 4,
+                                  color: Colors.orange,
+                                  strokeWidth: 2,
+                                  strokeColor: Colors.white,
+                                );
+                              },
+                            ),
                           ),
-                        ),
+                        // Phone limit line
+                        if (showPhoneLimit)
+                          LineChartBarData(
+                            spots: List.generate(
+                              mockData.length,
+                              (index) => FlSpot(
+                                index.toDouble(),
+                                mockData[index].phoneLimit ? 1.0 : 0.0,
+                              ),
+                            ),
+                            isCurved: true,
+                            color: Colors.purple,
+                            barWidth: 3,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 4,
+                                  color: Colors.purple,
+                                  strokeWidth: 2,
+                                  strokeColor: Colors.white,
+                                );
+                              },
+                            ),
+                          ),
                       ],
                       lineTouchData: LineTouchData(
                         touchTooltipData: LineTouchTooltipData(
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((spot) {
                               final date = mockData[spot.x.toInt()].date;
+                              String taskName = '';
+                              Color color = Colors.white;
+                              
+                              if (spot.barIndex == 0) {
+                                taskName = 'Exercise';
+                                color = Colors.blue;
+                              } else if (spot.barIndex == 1) {
+                                taskName = 'Brush teeth';
+                                color = Colors.green;
+                              } else if (spot.barIndex == 2) {
+                                taskName = 'Morning routine';
+                                color = Colors.orange;
+                              } else if (spot.barIndex == 3) {
+                                taskName = 'Phone limit';
+                                color = Colors.purple;
+                              }
+                              
                               return LineTooltipItem(
-                                '${DateFormat('MMM d').format(date)}\n',
-                                const TextStyle(
-                                  color: Colors.white,
+                                '${DateFormat('MMM d').format(date)}\n$taskName: ${spot.y == 1.0 ? '✓' : '✗'}',
+                                TextStyle(
+                                  color: color,
                                   fontWeight: FontWeight.bold,
                                 ),
-                                children: [
-                                  TextSpan(
-                                    text: '${spot.y.toInt()}/$totalTasks tasks',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
                               );
                             }).toList();
                           },
@@ -208,6 +301,47 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Legend
+            Card(
+              elevation: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Tap to show/hide tasks',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      children: [
+                        _buildLegendItem('Exercise', Colors.blue, showExercise, () {
+                          setState(() => showExercise = !showExercise);
+                        }),
+                        _buildLegendItem('Brush teeth', Colors.green, showBrushTeeth, () {
+                          setState(() => showBrushTeeth = !showBrushTeeth);
+                        }),
+                        _buildLegendItem('Morning routine', Colors.orange, showMorningRoutine, () {
+                          setState(() => showMorningRoutine = !showMorningRoutine);
+                        }),
+                        _buildLegendItem('Phone limit', Colors.purple, showPhoneLimit, () {
+                          setState(() => showPhoneLimit = !showPhoneLimit);
+                        }),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -262,6 +396,38 @@ class DashboardScreen extends StatelessWidget {
                 color: Colors.grey,
               ),
               textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color, bool isVisible, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20,
+              height: 3,
+              decoration: BoxDecoration(
+                color: isVisible ? color : Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: isVisible ? Colors.black : Colors.grey,
+                decoration: isVisible ? TextDecoration.none : TextDecoration.lineThrough,
+              ),
             ),
           ],
         ),
