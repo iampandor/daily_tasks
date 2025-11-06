@@ -4,6 +4,7 @@ import '../widgets/chore_widget.dart';
 import '../widgets/progress_card.dart';
 import '../config/tasks_config.dart';
 import 'dashboard_screen.dart';
+import 'tasks_management_screen.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
@@ -70,9 +71,11 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
             FloatingActionButton(
               onPressed: () {
-                // TODO: Add new task or complete all
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Check action!')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TasksManagementScreen(),
+                  ),
                 );
               },
               heroTag: 'check',
