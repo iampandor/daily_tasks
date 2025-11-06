@@ -78,6 +78,34 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         ],
       ),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            FloatingActionButton(
+              onPressed: () {
+                // TODO: Navigate to dashboard
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Dashboard coming soon!')),
+                );
+              },
+              heroTag: 'dashboard',
+              child: const Icon(Icons.dashboard),
+            ),
+            FloatingActionButton(
+              onPressed: () {
+                // TODO: Add new task or complete all
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Check action!')),
+                );
+              },
+              heroTag: 'check',
+              child: const Icon(Icons.check),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
