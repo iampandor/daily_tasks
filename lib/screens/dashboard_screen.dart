@@ -15,10 +15,40 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   // Track which tasks are visible
-  bool showExercise = true;
-  bool showBrushTeeth = true;
-  bool showMorningRoutine = true;
-  bool showPhoneLimit = true;
+  final Map<String, bool> taskVisibility = {
+    'exercise': true,
+    'brushTeeth': true,
+    'morningRoutine': true,
+    'phoneLimit': true,
+  };
+
+  // Task configuration
+  final List<Map<String, dynamic>> taskConfig = [
+    {
+      'key': 'exercise',
+      'name': 'Exercise',
+      'color': Colors.blue,
+      'getValue': (DayStats stats) => stats.exercise,
+    },
+    {
+      'key': 'brushTeeth',
+      'name': 'Brush your teeth',
+      'color': Colors.green,
+      'getValue': (DayStats stats) => stats.brushTeeth,
+    },
+    {
+      'key': 'morningRoutine',
+      'name': 'Morning routine',
+      'color': Colors.orange,
+      'getValue': (DayStats stats) => stats.morningRoutine,
+    },
+    {
+      'key': 'phoneLimit',
+      'name': 'Look at the phone just 30 mins',
+      'color': Colors.purple,
+      'getValue': (DayStats stats) => stats.phoneLimit,
+    },
+  ];
 
   // Mock data for the last 10 days
   List<DayStats> _getMockData() {
@@ -43,6 +73,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (stats.morningRoutine) count++;
     if (stats.phoneLimit) count++;
     return count;
+  }
+
+  // Generate line chart bars programmatically
+  List<LineChartBarData> _generateLineBars(List<DayStats> mockData) {
+    return taskConfig.where((task) {
+      return taskVisibility[task['key']] ?? false;
+    }).map((task) {
+      return LineChartBarData(
+        spots: List.generate(
+          mockData.length,
+          (index) => FlSpot(
+            index.toDouble(),
+            task['getValue'](mockData[index]) ? 1.0 : 0.0,
+          ),
+        ),
+        isCurved: true,
+        color: task['color'] as Color,
+        barWidth: 3,
+        isStrokeCapRound: true,
+        dotData: FlDotData(
+          show: true,
+          getDotPainter: (spot, percent, barData, index) {
+            return FlDotCirclePainter(
+              radius: 4,
+              color: task['color'] as Color,
+              strokeWidth: 2,
+              strokeColor: Colors.white,
+            );
+          },
+        ),
+      );
+    }).toList();
   }
 
   @override
@@ -162,141 +224,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       maxX: (mockData.length - 1).toDouble(),
                       minY: 0,
                       maxY: 1.2,
-                      lineBarsData: [
-                        // Exercise line
-                        if (showExercise)
-                          LineChartBarData(
-                            spots: List.generate(
-                              mockData.length,
-                              (index) => FlSpot(
-                                index.toDouble(),
-                                mockData[index].exercise ? 1.0 : 0.0,
-                              ),
-                            ),
-                            isCurved: true,
-                            color: Colors.blue,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(
-                              show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 4,
-                                  color: Colors.blue,
-                                  strokeWidth: 2,
-                                  strokeColor: Colors.white,
-                                );
-                              },
-                            ),
-                          ),
-                        // Brush teeth line
-                        if (showBrushTeeth)
-                          LineChartBarData(
-                            spots: List.generate(
-                              mockData.length,
-                              (index) => FlSpot(
-                                index.toDouble(),
-                                mockData[index].brushTeeth ? 1.0 : 0.0,
-                              ),
-                            ),
-                            isCurved: true,
-                            color: Colors.green,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(
-                              show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 4,
-                                  color: Colors.green,
-                                  strokeWidth: 2,
-                                  strokeColor: Colors.white,
-                                );
-                              },
-                            ),
-                          ),
-                        // Morning routine line
-                        if (showMorningRoutine)
-                          LineChartBarData(
-                            spots: List.generate(
-                              mockData.length,
-                              (index) => FlSpot(
-                                index.toDouble(),
-                                mockData[index].morningRoutine ? 1.0 : 0.0,
-                              ),
-                            ),
-                            isCurved: true,
-                            color: Colors.orange,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(
-                              show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 4,
-                                  color: Colors.orange,
-                                  strokeWidth: 2,
-                                  strokeColor: Colors.white,
-                                );
-                              },
-                            ),
-                          ),
-                        // Phone limit line
-                        if (showPhoneLimit)
-                          LineChartBarData(
-                            spots: List.generate(
-                              mockData.length,
-                              (index) => FlSpot(
-                                index.toDouble(),
-                                mockData[index].phoneLimit ? 1.0 : 0.0,
-                              ),
-                            ),
-                            isCurved: true,
-                            color: Colors.purple,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(
-                              show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 4,
-                                  color: Colors.purple,
-                                  strokeWidth: 2,
-                                  strokeColor: Colors.white,
-                                );
-                              },
-                            ),
-                          ),
-                      ],
+                      lineBarsData: _generateLineBars(mockData),
                       lineTouchData: LineTouchData(
                         touchTooltipData: LineTouchTooltipData(
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((spot) {
                               final date = mockData[spot.x.toInt()].date;
-                              String taskName = '';
-                              Color color = Colors.white;
                               
-                              if (spot.barIndex == 0) {
-                                taskName = 'Exercise';
-                                color = Colors.blue;
-                              } else if (spot.barIndex == 1) {
-                                taskName = 'Brush teeth';
-                                color = Colors.green;
-                              } else if (spot.barIndex == 2) {
-                                taskName = 'Morning routine';
-                                color = Colors.orange;
-                              } else if (spot.barIndex == 3) {
-                                taskName = 'Phone limit';
-                                color = Colors.purple;
+                              // Get visible tasks only
+                              final visibleTasks = taskConfig.where((task) => 
+                                taskVisibility[task['key']] ?? false
+                              ).toList();
+                              
+                              // Get the task info for this bar
+                              if (spot.barIndex < visibleTasks.length) {
+                                final task = visibleTasks[spot.barIndex];
+                                return LineTooltipItem(
+                                  '${DateFormat('MMM d').format(date)}\n${task['name']}: ${spot.y == 1.0 ? '✓' : '✗'}',
+                                  TextStyle(
+                                    color: task['color'] as Color,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                );
                               }
                               
-                              return LineTooltipItem(
-                                '${DateFormat('MMM d').format(date)}\n$taskName: ${spot.y == 1.0 ? '✓' : '✗'}',
-                                TextStyle(
-                                  color: color,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              );
+                              return null;
                             }).toList();
                           },
                         ),
@@ -328,40 +280,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Wrap(
                       spacing: 16,
                       runSpacing: 8,
-                      children: [
-                        ChartLegendItem(
-                          label: 'Exercise',
-                          color: Colors.blue,
-                          isVisible: showExercise,
+                      children: taskConfig.map((task) {
+                        return ChartLegendItem(
+                          label: task['name'] as String,
+                          color: task['color'] as Color,
+                          isVisible: taskVisibility[task['key']] ?? false,
                           onTap: () {
-                            setState(() => showExercise = !showExercise);
+                            setState(() {
+                              taskVisibility[task['key']] = !(taskVisibility[task['key']] ?? false);
+                            });
                           },
-                        ),
-                        ChartLegendItem(
-                          label: 'Brush teeth',
-                          color: Colors.green,
-                          isVisible: showBrushTeeth,
-                          onTap: () {
-                            setState(() => showBrushTeeth = !showBrushTeeth);
-                          },
-                        ),
-                        ChartLegendItem(
-                          label: 'Morning routine',
-                          color: Colors.orange,
-                          isVisible: showMorningRoutine,
-                          onTap: () {
-                            setState(() => showMorningRoutine = !showMorningRoutine);
-                          },
-                        ),
-                        ChartLegendItem(
-                          label: 'Phone limit',
-                          color: Colors.purple,
-                          isVisible: showPhoneLimit,
-                          onTap: () {
-                            setState(() => showPhoneLimit = !showPhoneLimit);
-                          },
-                        ),
-                      ],
+                        );
+                      }).toList(),
                     ),
                   ],
                 ),
@@ -378,26 +308,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            TaskBreakdownCard(
-              taskName: 'Exercise',
-              completed: mockData.where((d) => d.exercise).length,
-              total: mockData.length,
-            ),
-            TaskBreakdownCard(
-              taskName: 'Brush your teeth',
-              completed: mockData.where((d) => d.brushTeeth).length,
-              total: mockData.length,
-            ),
-            TaskBreakdownCard(
-              taskName: 'Morning routine',
-              completed: mockData.where((d) => d.morningRoutine).length,
-              total: mockData.length,
-            ),
-            TaskBreakdownCard(
-              taskName: 'Look at the phone just 30 mins',
-              completed: mockData.where((d) => d.phoneLimit).length,
-              total: mockData.length,
-            ),
+            ...taskConfig.map((task) {
+              final getValue = task['getValue'] as bool Function(DayStats);
+              final completed = mockData.where((d) => getValue(d)).length;
+              return TaskBreakdownCard(
+                taskName: task['name'] as String,
+                completed: completed,
+                total: mockData.length,
+              );
+            }).toList(),
           ],
         ),
       ),
