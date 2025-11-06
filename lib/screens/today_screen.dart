@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/chore.dart';
 import '../widgets/chore_widget.dart';
+import 'dashboard_screen.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
@@ -85,9 +86,11 @@ class _TodayScreenState extends State<TodayScreen> {
           children: [
             FloatingActionButton(
               onPressed: () {
-                // TODO: Navigate to dashboard
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Dashboard coming soon!')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const DashboardScreen(),
+                  ),
                 );
               },
               heroTag: 'dashboard',
