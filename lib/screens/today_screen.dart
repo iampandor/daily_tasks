@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/chore.dart';
 import '../widgets/chore_widget.dart';
+import '../widgets/progress_card.dart';
+import '../config/tasks_config.dart';
 import 'dashboard_screen.dart';
 
 class TodayScreen extends StatefulWidget {
@@ -11,12 +13,7 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  final List<Chore> chores = [
-    Chore(title: 'Exercise'),
-    Chore(title: 'Brush your teeth'),
-    Chore(title: 'Morning routine'),
-    Chore(title: 'Look at the phone just 30 mins'),
-  ];
+  final List<Chore> chores = TasksConfig.getDefaultChores();
 
   void _toggleChore(int index) {
     setState(() {
@@ -36,34 +33,9 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Card(
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Progress',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      '$completedCount/${chores.length}',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          ProgressCard(
+            completed: completedCount,
+            total: chores.length,
           ),
           Expanded(
             child: ListView.builder(
