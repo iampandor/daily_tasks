@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/tasks_config.dart';
+import 'task_details_screen.dart';
 
 class TasksManagementScreen extends StatefulWidget {
   const TasksManagementScreen({super.key});
@@ -115,6 +116,17 @@ class _TasksManagementScreenState extends State<TasksManagementScreen> {
                   ),
                 ],
               ),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => TaskDetailsScreen(
+                      taskName: tasks[index],
+                      progressFraction: fraction,
+                    ),
+                  ),
+                );
+              },
             ),
           );
         },
