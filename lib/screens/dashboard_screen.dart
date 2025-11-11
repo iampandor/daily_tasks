@@ -138,7 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Expanded(
                   child: SummaryCard(
                     title: 'Avg/Day',
-                    value: '${(mockData.map(_getCompletedCount).reduce((a, b) => a + b) / mockData.length).toStringAsFixed(1)}',
+                    value: (mockData.map(_getCompletedCount).reduce((a, b) => a + b) / mockData.length).toStringAsFixed(1),
                     icon: Icons.trending_up,
                     color: Colors.green,
                   ),
@@ -316,7 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 completed: completed,
                 total: mockData.length,
               );
-            }).toList(),
+            }),
           ],
         ),
       ),

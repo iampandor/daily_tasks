@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/task.dart';
 
@@ -25,7 +26,9 @@ class DatabaseService {
       _tasksBox = await Hive.openBox<Map>(_tasksBoxName);
       _itemsBox = await Hive.openBox<Map>(_itemsBoxName);
     } catch (e) {
-      print('Database initialization error: $e');
+      if (kDebugMode) {
+        print('Database initialization error: $e');
+      }
       rethrow;
     }
   }
@@ -66,7 +69,9 @@ class DatabaseService {
       // Sort by creation order (reverse order since we want newest first)
       return tasks.reversed.toList();
     } catch (e) {
-      print('Error loading tasks: $e');
+      if (kDebugMode) {
+        print('Error loading tasks: $e');
+      }
       return [];
     }
   }
@@ -87,7 +92,9 @@ class DatabaseService {
         await addTaskItem(task.id, item);
       }
     } catch (e) {
-      print('Error adding task: $e');
+      if (kDebugMode) {
+        print('Error adding task: $e');
+      }
       rethrow;
     }
   }
@@ -97,7 +104,7 @@ class DatabaseService {
     if (_tasksBox == null) await connect();
 
     try {
-      final existingTask = _tasksBox!.get(task.id) as Map?;
+      final existingTask = _tasksBox!.get(task.id);
       if (existingTask != null) {
         await _tasksBox!.put(task.id, {
           'id': task.id,
@@ -106,7 +113,9 @@ class DatabaseService {
         });
       }
     } catch (e) {
-      print('Error updating task: $e');
+      if (kDebugMode) {
+        print('Error updating task: $e');
+      }
       rethrow;
     }
   }
@@ -132,7 +141,9 @@ class DatabaseService {
         await _itemsBox!.delete(key);
       }
     } catch (e) {
-      print('Error deleting task: $e');
+      if (kDebugMode) {
+        print('Error deleting task: $e');
+      }
       rethrow;
     }
   }
@@ -150,7 +161,9 @@ class DatabaseService {
         'created_at': DateTime.now().toIso8601String(),
       });
     } catch (e) {
-      print('Error adding task item: $e');
+      if (kDebugMode) {
+        print('Error adding task item: $e');
+      }
       rethrow;
     }
   }
@@ -160,7 +173,7 @@ class DatabaseService {
     if (_itemsBox == null) await connect();
 
     try {
-      final existingItem = _itemsBox!.get(item.id) as Map?;
+      final existingItem = _itemsBox!.get(item.id);
       if (existingItem != null) {
         await _itemsBox!.put(item.id, {
           'id': item.id,
@@ -171,7 +184,9 @@ class DatabaseService {
         });
       }
     } catch (e) {
-      print('Error updating task item: $e');
+      if (kDebugMode) {
+        print('Error updating task item: $e');
+      }
       rethrow;
     }
   }
@@ -183,7 +198,9 @@ class DatabaseService {
     try {
       await _itemsBox!.delete(itemId);
     } catch (e) {
-      print('Error deleting task item: $e');
+      if (kDebugMode) {
+        print('Error deleting task item: $e');
+      }
       rethrow;
     }
   }
