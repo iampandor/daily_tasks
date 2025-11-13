@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../bloc/tasks_bloc.dart';
 import '../bloc/tasks_event.dart';
 import '../bloc/tasks_state.dart';
@@ -134,6 +137,96 @@ class _TasksManagementView extends StatelessWidget {
     );
   }
 
+  Future<void> _exportTasks(BuildContext context, TasksBloc bloc) async {
+    try {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.all(20.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Exportando listados...'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Trigger export
+      bloc.add(const ExportTasks());
+
+      // Wait for the export to complete
+      await for (final state in bloc.stream) {
+        if (state is TasksExported) {
+          // Close loading dialog
+          if (context.mounted) Navigator.pop(context);
+
+          // Get temporary directory
+          final directory = await getTemporaryDirectory();
+          final timestamp = DateTime.now().millisecondsSinceEpoch;
+          final file = File('${directory.path}/listados_habitos_$timestamp.txt');
+
+          // Write to file
+          await file.writeAsString(state.exportText);
+
+          // Share the file
+          final result = await Share.shareXFiles(
+            [XFile(file.path)],
+            subject: 'Mis Listados de Hábitos',
+            text: 'Compartiendo mis listados de hábitos',
+          );
+
+          // Show success message if shared
+          if (context.mounted && result.status == ShareResultStatus.success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Listados exportados exitosamente'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+
+          break;
+        } else if (state is TasksError) {
+          // Close loading dialog
+          if (context.mounted) Navigator.pop(context);
+
+          // Show error message
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error al exportar: ${state.message}'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          break;
+        }
+      }
+    } catch (e) {
+      // Close loading dialog if still open
+      if (context.mounted) Navigator.pop(context);
+
+      // Show error message
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -141,6 +234,18 @@ class _TasksManagementView extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: const Text('Administrar Listados'),
         centerTitle: true,
+        actions: [
+          Builder(
+            builder: (context) {
+              final bloc = context.read<TasksBloc>();
+              return IconButton(
+                icon: const Icon(Icons.share),
+                tooltip: 'Exportar Listados',
+                onPressed: () => _exportTasks(context, bloc),
+              );
+            },
+          ),
+        ],
       ),
       body: BlocBuilder<TasksBloc, TasksState>(
         builder: (context, state) {

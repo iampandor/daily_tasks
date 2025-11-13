@@ -78,3 +78,7 @@ class ToggleTaskItem extends TasksEvent {
   @override
   List<Object?> get props => [taskId, itemId];
 }
+
+class ExportTasks extends TasksEvent {
+  const ExportTasks();
+}

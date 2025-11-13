@@ -16,6 +16,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<UpdateTaskItem>(_onUpdateTaskItem);
     on<DeleteTaskItem>(_onDeleteTaskItem);
     on<ToggleTaskItem>(_onToggleTaskItem);
+    on<ExportTasks>(_onExportTasks);
   }
 
   Future<void> _onLoadTasks(LoadTasks event, Emitter<TasksState> emit) async {
@@ -199,6 +200,27 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
         emit(TasksLoaded(updatedTasks));
       } catch (e) {
         emit(TasksError('Failed to toggle item: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onExportTasks(ExportTasks event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      
+      try {
+        // Get the formatted text
+        final exportText = await _databaseService.exportTasksToText();
+        
+        // Emit a special state that includes the export text
+        emit(TasksExported(currentState.tasks, exportText));
+        
+        // Return to normal loaded state
+        emit(currentState);
+      } catch (e) {
+        emit(TasksError('Failed to export tasks: $e'));
         // Restore previous state
         emit(currentState);
       }

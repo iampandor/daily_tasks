@@ -205,6 +205,55 @@ class DatabaseService {
     }
   }
 
+  // Export tasks to text format
+  Future<String> exportTasksToText() async {
+    if (_tasksBox == null || _itemsBox == null) await connect();
+
+    try {
+      final tasks = await getTasks();
+      final buffer = StringBuffer();
+      
+      buffer.writeln('=================================');
+      buffer.writeln('EXPORTACIÓN DE LISTADOS DE HÁBITOS');
+      buffer.writeln('=================================');
+      buffer.writeln('Fecha: ${DateTime.now().toString().split('.')[0]}');
+      buffer.writeln('Total de listados: ${tasks.length}');
+      buffer.writeln('=================================\n');
+
+      for (var i = 0; i < tasks.length; i++) {
+        final task = tasks[i];
+        final completedCount = task.items.where((item) => item.isCompleted).length;
+        final totalCount = task.items.length;
+        
+        buffer.writeln('${i + 1}. ${task.name.toUpperCase()}');
+        buffer.writeln('   Progreso: $completedCount/$totalCount (${task.progressPercentage.toStringAsFixed(0)}%)');
+        buffer.writeln('   ---');
+        
+        if (task.items.isEmpty) {
+          buffer.writeln('   (Sin hábitos)');
+        } else {
+          for (var j = 0; j < task.items.length; j++) {
+            final item = task.items[j];
+            final checkbox = item.isCompleted ? '[✓]' : '[ ]';
+            buffer.writeln('   ${j + 1}. $checkbox ${item.name}');
+          }
+        }
+        buffer.writeln('');
+      }
+
+      buffer.writeln('=================================');
+      buffer.writeln('FIN DE LA EXPORTACIÓN');
+      buffer.writeln('=================================');
+      
+      return buffer.toString();
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error exporting tasks: $e');
+      }
+      rethrow;
+    }
+  }
+
   // Close connection
   Future<void> close() async {
     // Hive boxes don't need to be closed in Flutter

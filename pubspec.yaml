@@ -40,6 +40,10 @@ dependencies:
   equatable: ^2.0.5
   hive: ^2.2.3
   hive_flutter: ^1.1.0
+  # workmanager: 0.5.2  # Temporarily disabled - incompatible with Flutter 3.27 new embedding
+  flutter_local_notifications: ^18.0.1
+  path_provider: ^2.1.1
+  share_plus: ^7.2.1
 
 dev_dependencies:
   flutter_test:

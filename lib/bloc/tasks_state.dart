@@ -39,3 +39,13 @@ class TasksError extends TasksState {
   @override
   List<Object?> get props => [message];
 }
+
+class TasksExported extends TasksState {
+  final List<Task> tasks;
+  final String exportText;
+
+  const TasksExported(this.tasks, this.exportText);
+
+  @override
+  List<Object?> get props => [tasks, exportText];
+}
