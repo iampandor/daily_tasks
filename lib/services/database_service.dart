@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'dart:convert';
 import '../models/task.dart';
 
 class DatabaseService {
@@ -205,7 +206,38 @@ class DatabaseService {
     }
   }
 
-  // Export tasks to text format
+  // Export tasks to JSON format for sharing
+  Future<String> exportTasksToJson() async {
+    if (_tasksBox == null || _itemsBox == null) await connect();
+
+    try {
+      final tasks = await getTasks();
+      
+      final exportData = {
+        'version': '1.0',
+        'exportDate': DateTime.now().toIso8601String(),
+        'appName': 'Daily Tasks',
+        'tasks': tasks.map((task) => {
+          'id': task.id,
+          'name': task.name,
+          'items': task.items.map((item) => {
+            'id': item.id,
+            'name': item.name,
+            'isCompleted': item.isCompleted,
+          }).toList(),
+        }).toList(),
+      };
+      
+      return jsonEncode(exportData);
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error exporting tasks: $e');
+      }
+      rethrow;
+    }
+  }
+
+  // Export tasks to text format (human-readable)
   Future<String> exportTasksToText() async {
     if (_tasksBox == null || _itemsBox == null) await connect();
 
@@ -249,6 +281,61 @@ class DatabaseService {
     } catch (e) {
       if (kDebugMode) {
         print('Error exporting tasks: $e');
+      }
+      rethrow;
+    }
+  }
+
+  // Import tasks from JSON file
+  Future<List<Task>> importTasksFromJson(String jsonContent) async {
+    if (_tasksBox == null || _itemsBox == null) await connect();
+
+    try {
+      final data = jsonDecode(jsonContent) as Map<String, dynamic>;
+      
+      // Validate format
+      if (data['version'] == null || data['tasks'] == null) {
+        throw Exception('Formato de archivo inválido');
+      }
+
+      final tasksList = data['tasks'] as List;
+      final importedTasks = <Task>[];
+
+      for (final taskData in tasksList) {
+        final taskMap = taskData as Map<String, dynamic>;
+        
+        // Generate new IDs to avoid conflicts
+        final newTaskId = DateTime.now().millisecondsSinceEpoch.toString() + 
+                          '_${importedTasks.length}';
+        
+        final items = <TaskItem>[];
+        if (taskMap['items'] != null) {
+          final itemsList = taskMap['items'] as List;
+          for (var i = 0; i < itemsList.length; i++) {
+            final itemMap = itemsList[i] as Map<String, dynamic>;
+            final newItemId = '${newTaskId}_item_$i';
+            
+            items.add(TaskItem(
+              id: newItemId,
+              name: itemMap['name'] as String,
+              isCompleted: false, // Reset completion status on import
+            ));
+          }
+        }
+
+        final task = Task(
+          id: newTaskId,
+          name: taskMap['name'] as String,
+          items: items,
+        );
+
+        importedTasks.add(task);
+      }
+
+      return importedTasks;
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error importing tasks: $e');
       }
       rethrow;
     }

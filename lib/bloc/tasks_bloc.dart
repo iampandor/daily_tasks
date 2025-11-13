@@ -17,6 +17,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<DeleteTaskItem>(_onDeleteTaskItem);
     on<ToggleTaskItem>(_onToggleTaskItem);
     on<ExportTasks>(_onExportTasks);
+    on<ImportTasks>(_onImportTasks);
   }
 
   Future<void> _onLoadTasks(LoadTasks event, Emitter<TasksState> emit) async {
@@ -211,16 +212,41 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       final currentState = state as TasksLoaded;
       
       try {
-        // Get the formatted text
-        final exportText = await _databaseService.exportTasksToText();
+        // Get the formatted JSON
+        final exportJson = await _databaseService.exportTasksToJson();
         
         // Emit a special state that includes the export text
-        emit(TasksExported(currentState.tasks, exportText));
+        emit(TasksExported(currentState.tasks, exportJson));
         
         // Return to normal loaded state
         emit(currentState);
       } catch (e) {
         emit(TasksError('Failed to export tasks: $e'));
+        // Restore previous state
+        emit(currentState);
+      }
+    }
+  }
+
+  Future<void> _onImportTasks(ImportTasks event, Emitter<TasksState> emit) async {
+    if (state is TasksLoaded) {
+      final currentState = state as TasksLoaded;
+      emit(const TasksLoading());
+      
+      try {
+        // Import tasks from JSON
+        final importedTasks = await _databaseService.importTasksFromJson(event.jsonContent);
+        
+        // Add each imported task to the database
+        for (final task in importedTasks) {
+          await _databaseService.addTask(task);
+        }
+        
+        // Reload all tasks
+        final allTasks = await _databaseService.getTasks();
+        emit(TasksLoaded(allTasks));
+      } catch (e) {
+        emit(TasksError('Failed to import tasks: $e'));
         // Restore previous state
         emit(currentState);
       }

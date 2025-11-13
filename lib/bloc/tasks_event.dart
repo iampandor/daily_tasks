@@ -82,3 +82,12 @@ class ToggleTaskItem extends TasksEvent {
 class ExportTasks extends TasksEvent {
   const ExportTasks();
 }
+
+class ImportTasks extends TasksEvent {
+  final String jsonContent;
+
+  const ImportTasks(this.jsonContent);
+
+  @override
+  List<Object?> get props => [jsonContent];
+}

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:file_picker/file_picker.dart';
 import '../bloc/tasks_bloc.dart';
 import '../bloc/tasks_event.dart';
 import '../bloc/tasks_state.dart';
@@ -137,6 +138,50 @@ class _TasksManagementView extends StatelessWidget {
     );
   }
 
+  void _showImportExportInfo(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Importar/Exportar'),
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Exportar:',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text(
+                '• Toca el ícono de compartir para exportar tus listados\n'
+                '• Se creará un archivo .dth que puedes compartir\n'
+                '• Envíalo por WhatsApp, email, etc.',
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Importar:',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text(
+                '• Toca el ícono de descarga para importar listados\n'
+                '• Selecciona un archivo .dth que hayas recibido\n'
+                '• Los listados se agregarán a los tuyos',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _exportTasks(BuildContext context, TasksBloc bloc) async {
     try {
       // Show loading dialog
@@ -172,16 +217,16 @@ class _TasksManagementView extends StatelessWidget {
           // Get temporary directory
           final directory = await getTemporaryDirectory();
           final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final file = File('${directory.path}/listados_habitos_$timestamp.txt');
+          final file = File('${directory.path}/mis_habitos_$timestamp.dth');
 
-          // Write to file
+          // Write to file (JSON format now)
           await file.writeAsString(state.exportText);
 
           // Share the file
           final result = await Share.shareXFiles(
             [XFile(file.path)],
             subject: 'Mis Listados de Hábitos',
-            text: 'Compartiendo mis listados de hábitos',
+            text: 'Compartiendo mis listados de hábitos. Ábrelo con Daily Tasks para importarlos.',
           );
 
           // Show success message if shared
@@ -227,6 +272,141 @@ class _TasksManagementView extends StatelessWidget {
     }
   }
 
+  Future<void> _importTasks(BuildContext context, TasksBloc bloc) async {
+    try {
+      // Pick a file
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        allowMultiple: false,
+      );
+
+      if (result == null || result.files.single.path == null) {
+        return; // User canceled
+      }
+
+      final filePath = result.files.single.path!;
+      final file = File(filePath);
+
+      // Check file extension
+      if (!filePath.endsWith('.dth') && !filePath.endsWith('.json')) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Por favor selecciona un archivo .dth o .json'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      // Show confirmation dialog
+      if (context.mounted) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Importar Listados'),
+            content: const Text(
+              '¿Deseas importar estos listados de hábitos? '
+              'Se agregarán a tus listados existentes.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancelar'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Importar'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirmed != true) return;
+      }
+
+      // Show loading dialog
+      if (context.mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const Center(
+            child: Card(
+              child: Padding(
+                padding: EdgeInsets.all(20.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Importando listados...'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Read file content
+      final jsonContent = await file.readAsString();
+
+      // Trigger import
+      bloc.add(ImportTasks(jsonContent));
+
+      // Wait for the import to complete
+      await for (final state in bloc.stream) {
+        if (state is TasksLoaded) {
+          // Close loading dialog
+          if (context.mounted) Navigator.pop(context);
+
+          // Show success message
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('¡Listados importados exitosamente!'),
+                backgroundColor: Colors.green,
+                duration: Duration(seconds: 3),
+              ),
+            );
+          }
+          break;
+        } else if (state is TasksError) {
+          // Close loading dialog
+          if (context.mounted) Navigator.pop(context);
+
+          // Show error message
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error al importar: ${state.message}'),
+                backgroundColor: Colors.red,
+                duration: const Duration(seconds: 4),
+              ),
+            );
+          }
+          break;
+        }
+      }
+    } catch (e) {
+      // Close loading dialog if still open
+      if (context.mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+
+      // Show error message
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -238,10 +418,24 @@ class _TasksManagementView extends StatelessWidget {
           Builder(
             builder: (context) {
               final bloc = context.read<TasksBloc>();
-              return IconButton(
-                icon: const Icon(Icons.share),
-                tooltip: 'Exportar Listados',
-                onPressed: () => _exportTasks(context, bloc),
+              return Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.info_outline),
+                    tooltip: 'Ayuda',
+                    onPressed: () => _showImportExportInfo(context),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.file_download),
+                    tooltip: 'Importar Listados',
+                    onPressed: () => _importTasks(context, bloc),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share),
+                    tooltip: 'Exportar Listados',
+                    onPressed: () => _exportTasks(context, bloc),
+                  ),
+                ],
               );
             },
           ),
