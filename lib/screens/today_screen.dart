@@ -52,12 +52,12 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         ],
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            FloatingActionButton(
+      floatingActionButton: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 32.0),
+            child: FloatingActionButton(
               onPressed: () {
                 Navigator.push(
                   context,
@@ -69,20 +69,20 @@ class _TodayScreenState extends State<TodayScreen> {
               heroTag: 'dashboard',
               child: const Icon(Icons.dashboard),
             ),
-            FloatingActionButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const TasksManagementScreen(),
-                  ),
-                );
-              },
-              heroTag: 'check',
-              child: const Icon(Icons.check),
-            ),
-          ],
-        ),
+          ),
+          FloatingActionButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TasksManagementScreen(),
+                ),
+              );
+            },
+            heroTag: 'check',
+            child: const Icon(Icons.check),
+          ),
+        ],
       ),
     );
   }
